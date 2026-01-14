@@ -1,686 +1,780 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
-import { 
-  Sun, Moon, ArrowRight, Camera, Video, Layers, 
-  Check, X, Instagram, Twitter, Linkedin, ArrowUpRight,
-  Aperture, Film, MonitorPlay
-} from 'lucide-react';
-
-/**
- * SUBHAN STUDIO - Single File React Application
- * Stack: React, Tailwind, Framer Motion
- * Design: Apple-style Minimalism, Glassmorphism
- */
-
-// --- Constants & Data ---
-
-const WA_NUMBER = "923394807064"; // Formatted for API
-
-const GALLERY_IMAGES = [
-  "https://ik.imagekit.io/0kzbr6cex/3d49d320c5fcbecf58241211a9bd98ea.jpg",
-  "https://ik.imagekit.io/0kzbr6cex/57c1fb19ecece062fb17e415b3078c89.jpg",
-  "https://ik.imagekit.io/0kzbr6cex/d7ddc209f441c67c693ef9a2d937367d.jpg"
-];
-
-const SERVICES = [
-  {
-    title: "Photography",
-    desc: "Editorial & Event",
-    icon: <Camera className="w-6 h-6" />,
-    span: "md:col-span-2",
-    visual: "bg-gradient-to-br from-neutral-800 to-neutral-900",
-    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=1000&auto=format&fit=crop"
-  },
-  {
-    title: "Videography",
-    desc: "Cinematic 4K",
-    icon: <Video className="w-6 h-6" />,
-    span: "md:col-span-1",
-    visual: "bg-neutral-900",
-    // Updated image to one of the provided assets
-    image: "https://ik.imagekit.io/0kzbr6cex/d7ddc209f441c67c693ef9a2d937367d.jpg"
-  },
-  {
-    title: "Productive Shoot",
-    desc: "Creative Storytelling",
-    icon: <Layers className="w-6 h-6" />,
-    span: "md:col-span-3",
-    visual: "bg-neutral-900",
-    image: "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?q=80&w=1000&auto=format&fit=crop"
-  }
-];
-
-const PACKAGES = [
-  {
-    id: 'essential',
-    title: "Essential",
-    price: "PKR 30K – 45K",
-    features: [
-      "1 Photo + 1 Video",
-      "6–8h Coverage",
-      "Highlight Film (3–8 min)",
-      "Unlimited HD Photos",
-      "Digital Album"
-    ],
-    addons: ["Couple Shoot", "Social Reels", "Drone (Extra)"]
-  },
-  {
-    id: 'premium',
-    title: "Premium",
-    price: "PKR 70K – 120K",
-    highlight: true,
-    features: [
-      "2 Photographers",
-      "2 Videographers",
-      "Full-Day Coverage",
-      "Highlight (5–12 min)",
-      "Full-Length Film",
-      "Unlimited HD Photos",
-      "Printed Album",
-      "Outdoor Shoot"
-    ]
-  },
-  {
-    id: 'signature',
-    title: "Signature",
-    price: "PKR 150K – 250K+",
-    features: [
-      "3 Photographers",
-      "3 Cinematographers",
-      "Drone Coverage",
-      "Multi-Day Coverage",
-      "Highlights (5–15 min)",
-      "Long Films (20–45 min)",
-      "HD + USB + Cloud",
-      "Pre/Post Shoots"
-    ]
-  }
-];
-
-const CLIENT_LOGOS = [
-  "Nike", "Adidas", "Sony", "Canon", "Vogue", "GQ", "Zara", "H&M" 
-]; // Placeholders for design
-
-// --- Components ---
-
-const Navbar = ({ isDark, toggleTheme, onBook }) => {
-  return (
-    <motion.nav 
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className={`fixed top-0 left-0 right-0 z-50 px-6 py-4 transition-colors duration-300
-        ${isDark ? 'bg-black/70 border-b border-white/5' : 'bg-white/70 border-b border-black/5'}
-        backdrop-blur-xl supports-[backdrop-filter]:bg-opacity-60`}
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded-full ${isDark ? 'bg-white' : 'bg-black'}`} />
-          <span className={`text-sm font-semibold tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>
-            Subhan Studio
-          </span>
-        </div>
-
-        <div className="hidden md:flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-md">
-          {['Home', 'Services', 'Pricing', 'FAQ'].map((item) => (
-            <a 
-              key={item} 
-              href={`#${item.toLowerCase()}`}
-              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300
-                ${isDark ? 'text-neutral-400 hover:text-white hover:bg-white/10' : 'text-neutral-600 hover:text-black hover:bg-black/5'}`}
-            >
-              {item}
-            </a>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={toggleTheme}
-            className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-white/10 text-neutral-400' : 'hover:bg-black/5 text-neutral-600'}`}
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <button 
-            onClick={() => onBook()}
-            className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-transform hover:scale-105 active:scale-95
-              ${isDark ? 'bg-white text-black' : 'bg-black text-white'}`}
-          >
-            Book a Call
-          </button>
-        </div>
-      </div>
-    </motion.nav>
-  );
-};
-
-const Hero = ({ isDark, onBook, onViewGallery }) => {
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 500], [0, 150]);
-  const rotate = useTransform(scrollY, [0, 500], [0, 45]);
-
-  return (
-    <section id="home" className="relative min-h-screen flex flex-col justify-center items-center pt-20 overflow-hidden">
-      {/* Abstract Background Element */}
-      <motion.div 
-        style={{ rotate }}
-        className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-[120px] opacity-30
-          ${isDark ? 'bg-gradient-to-tr from-blue-900 to-purple-900' : 'bg-gradient-to-tr from-blue-100 to-purple-200'}`}
-      />
-
-      <div className="relative z-10 text-center px-4 max-w-5xl mx-auto">
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className={`text-6xl md:text-8xl font-bold tracking-tighter leading-none mb-6
-            ${isDark ? 'text-white' : 'text-black'}`}
-        >
-          Best Choice For You.
-        </motion.h1>
-
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className={`text-xl md:text-2xl font-light mb-12 max-w-2xl mx-auto
-            ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}
-        >
-          Availability of premium Photography and Videography in Faisalabad.
-        </motion.p>
-
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="flex flex-col md:flex-row gap-4 justify-center items-center"
-        >
-          <button 
-            onClick={() => onBook()}
-            className={`px-8 py-4 rounded-full text-lg font-semibold transition-transform hover:scale-105 active:scale-95 min-w-[180px]
-            ${isDark ? 'bg-white text-black' : 'bg-black text-white'}`}
-          >
-            Start Project
-          </button>
-          <button 
-            onClick={onViewGallery}
-            className={`px-8 py-4 rounded-full text-lg font-medium border transition-all hover:bg-white/5 min-w-[180px] backdrop-blur-md
-            ${isDark ? 'border-white/20 text-white' : 'border-black/20 text-black'}`}
-          >
-            View Gallery
-          </button>
-        </motion.div>
-
-        {/* Floating Glass Card Visual */}
-        <motion.div 
-          style={{ y }}
-          className={`mt-24 w-full max-w-lg mx-auto aspect-video rounded-2xl border backdrop-blur-md shadow-2xl relative overflow-hidden group
-            ${isDark ? 'bg-white/5 border-white/10' : 'bg-white/40 border-white/60'}`}
-        >
-           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1605647540924-852290f6b0d5?q=80&w=800')] bg-cover bg-center opacity-80 group-hover:scale-105 transition-transform duration-700" />
-           <div className="absolute inset-0 flex items-center justify-center">
-             <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-xl flex items-center justify-center border border-white/20">
-               <div className="w-0 h-0 border-l-[12px] border-l-white border-y-[8px] border-y-transparent ml-1" />
-             </div>
-           </div>
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-const BentoGrid = ({ isDark }) => {
-  return (
-    <section id="services" className={`py-32 px-6 ${isDark ? 'bg-black' : 'bg-neutral-50'}`}>
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-20">
-          <h2 className={`text-4xl md:text-5xl font-bold tracking-tight mb-4 ${isDark ? 'text-white' : 'text-black'}`}>
-            Services.
-          </h2>
-          <p className={`text-lg ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
-            Crafted with precision for every moment.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[400px]">
-          {SERVICES.map((service, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              whileHover={{ scale: 1.01 }}
-              className={`relative group overflow-hidden rounded-3xl p-8 flex flex-col justify-between border ${service.span}
-                ${isDark ? 'border-white/10 bg-neutral-900/50' : 'border-black/5 bg-white'}`}
-            >
-              {/* Background Image with Overlay */}
-              <div className="absolute inset-0 z-0">
-                <img src={service.image} alt={service.title} className="w-full h-full object-cover opacity-50 transition-transform duration-700 group-hover:scale-105" />
-                <div className={`absolute inset-0 ${isDark ? 'bg-black/60' : 'bg-white/40'}`} />
-              </div>
-
-              <div className="relative z-10">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 backdrop-blur-md
-                  ${isDark ? 'bg-white/10 text-white' : 'bg-black/5 text-black'}`}>
-                  {service.icon}
-                </div>
-              </div>
-
-              <div className="relative z-10">
-                <h3 className={`text-3xl font-bold tracking-tight mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
-                  {service.title}
-                </h3>
-                <p className={`${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
-                  {service.desc}
-                </p>
-                <div className={`mt-4 w-8 h-8 rounded-full border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity
-                   ${isDark ? 'border-white/30 text-white' : 'border-black/30 text-black'}`}>
-                  <ArrowUpRight size={16} />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-const LogoMarquee = ({ isDark }) => {
-  return (
-    <div className={`py-12 border-y overflow-hidden ${isDark ? 'bg-black border-white/5' : 'bg-white border-black/5'}`}>
-      <div className="flex gap-16 animate-marquee whitespace-nowrap">
-        {[...CLIENT_LOGOS, ...CLIENT_LOGOS, ...CLIENT_LOGOS].map((logo, i) => (
-          <span 
-            key={i} 
-            className={`text-2xl font-bold tracking-tighter opacity-30 uppercase
-              ${isDark ? 'text-white' : 'text-black'}`}
-          >
-            {logo}
-          </span>
-        ))}
-      </div>
-      <style>{`
-        .animate-marquee {
-          animation: marquee 30s linear infinite;
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subhan Studio | Premium Photography & Videography</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        border: "hsl(var(--border))",
+                        input: "hsl(var(--input))",
+                        ring: "hsl(var(--ring))",
+                        background: "hsl(var(--background))",
+                        foreground: "hsl(var(--foreground))",
+                        primary: {
+                            DEFAULT: "hsl(var(--primary))",
+                            foreground: "hsl(var(--primary-foreground))",
+                        },
+                        secondary: {
+                            DEFAULT: "hsl(var(--secondary))",
+                            foreground: "hsl(var(--secondary-foreground))",
+                        },
+                        muted: {
+                            DEFAULT: "hsl(var(--muted))",
+                            foreground: "hsl(var(--muted-foreground))",
+                        },
+                        accent: {
+                            DEFAULT: "hsl(var(--accent))",
+                            foreground: "hsl(var(--accent-foreground))",
+                        },
+                        card: {
+                            DEFAULT: "hsl(var(--card))",
+                            foreground: "hsl(var(--card-foreground))",
+                        },
+                    },
+                    animation: {
+                        'marquee': 'marquee 25s linear infinite',
+                        'blob': 'blob 7s infinite',
+                    },
+                    keyframes: {
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-50%)' },
+                        },
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        }
+                    }
+                }
+            }
         }
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
+    </script>
+
+    <!-- React & Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <style>
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 240 10% 3.9%;
+            --card: 0 0% 100%;
+            --card-foreground: 240 10% 3.9%;
+            --popover: 0 0% 100%;
+            --popover-foreground: 240 10% 3.9%;
+            --primary: 240 5.9% 10%;
+            --primary-foreground: 0 0% 98%;
+            --secondary: 240 4.8% 95.9%;
+            --secondary-foreground: 240 5.9% 10%;
+            --muted: 240 4.8% 95.9%;
+            --muted-foreground: 240 3.8% 46.1%;
+            --accent: 240 4.8% 95.9%;
+            --accent-foreground: 240 5.9% 10%;
+            --destructive: 0 84.2% 60.2%;
+            --destructive-foreground: 0 0% 98%;
+            --border: 240 5.9% 90%;
+            --input: 240 5.9% 90%;
+            --ring: 240 5.9% 10%;
+            --radius: 0.5rem;
         }
-      `}</style>
-    </div>
-  );
-};
 
-const Pricing = ({ isDark, onSelectPackage }) => {
-  return (
-    <section id="pricing" className={`py-32 px-6 ${isDark ? 'bg-black' : 'bg-neutral-50'}`}>
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-20">
-          <h2 className={`text-4xl md:text-6xl font-bold tracking-tight mb-6 ${isDark ? 'text-white' : 'text-black'}`}>
-            Simple Pricing.
-          </h2>
-          <p className={`text-lg ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>
-            Transparency is our core value. No hidden fees.
-          </p>
-        </div>
+        .dark {
+            --background: 240 10% 3.9%;
+            --foreground: 0 0% 98%;
+            --card: 240 10% 3.9%;
+            --card-foreground: 0 0% 98%;
+            --popover: 240 10% 3.9%;
+            --popover-foreground: 0 0% 98%;
+            --primary: 0 0% 98%;
+            --primary-foreground: 240 5.9% 10%;
+            --secondary: 240 3.7% 15.9%;
+            --secondary-foreground: 0 0% 98%;
+            --muted: 240 3.7% 15.9%;
+            --muted-foreground: 240 5% 64.9%;
+            --accent: 240 3.7% 15.9%;
+            --accent-foreground: 0 0% 98%;
+            --destructive: 0 62.8% 30.6%;
+            --destructive-foreground: 0 0% 98%;
+            --border: 240 3.7% 15.9%;
+            --input: 240 3.7% 15.9%;
+            --ring: 240 4.9% 83.9%;
+        }
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-          {PACKAGES.map((pkg, idx) => (
-            <motion.div
-              key={pkg.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              whileHover={pkg.highlight ? { y: -10 } : {}}
-              className={`relative p-8 rounded-3xl border flex flex-col h-full
-                ${pkg.highlight 
-                  ? (isDark ? 'border-white/20 bg-white/5 shadow-[0_0_30px_rgba(255,255,255,0.05)]' : 'border-black/10 bg-white shadow-xl') 
-                  : (isDark ? 'border-white/5 bg-neutral-900/20' : 'border-black/5 bg-white/50')}`}
-            >
-              {pkg.highlight && (
-                <span className={`absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider
-                  ${isDark ? 'bg-white text-black' : 'bg-black text-white'}`}>
-                  Most Popular
-                </span>
-              )}
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
 
-              <div className="mb-8">
-                <h3 className={`text-xl font-medium mb-2 ${isDark ? 'text-white' : 'text-black'}`}>{pkg.title}</h3>
-                <div className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>
-                  {pkg.price}
+        /* Lenis */
+        html.lenis {
+            height: auto;
+        }
+        .lenis.lenis-smooth {
+            scroll-behavior: auto;
+        }
+        .lenis.lenis-smooth [data-lenis-prevent] {
+            overscroll-behavior: contain;
+        }
+        .lenis.lenis-stopped {
+            overflow: hidden;
+        }
+        .lenis.lenis-scrolling iframe {
+            pointer-events: none;
+        }
+        
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* 3D Utilities */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .rotate-x-12 { transform: rotateX(12deg); }
+        .rotate-y-12 { transform: rotateY(12deg); }
+    </style>
+</head>
+<body class="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        // Fallback for Motion if window.Motion isn't immediately available (though script order handles it)
+        const { motion, AnimatePresence, useScroll, useTransform, useSpring } = window.Motion || {};
+
+        // --- Icons ---
+        const Icons = {
+            Camera: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>,
+            Video: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>,
+            Moon: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>,
+            Sun: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>,
+            Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
+            Instagram: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>,
+            Twitter: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>,
+            Linkedin: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>,
+            ChevronDown: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        };
+
+        // --- Layout & Logic ---
+
+        const Navbar = ({ toggleTheme, isDark }) => {
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            return (
+                <motion.nav 
+                    initial={{ y: -100 }}
+                    animate={{ y: 0 }}
+                    transition={{ duration: 0.5, ease: "circOut" }}
+                    className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 transition-all duration-300 ${scrolled ? 'glass-dark border-b border-white/5' : 'bg-transparent'}`}
+                >
+                    <div className="text-xl font-bold tracking-tight z-50">Subhan Studio</div>
+                    
+                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center gap-1 bg-black/50 dark:bg-white/5 backdrop-blur-md rounded-full p-1 border border-white/10 shadow-lg">
+                        {['Home', 'Services', 'Pricing', 'FAQ'].map((item) => (
+                            <a 
+                                key={item} 
+                                href={`#${item.toLowerCase()}`} 
+                                className="px-5 py-2 rounded-full text-sm font-medium hover:bg-white/10 transition-colors text-muted-foreground hover:text-foreground"
+                            >
+                                {item}
+                            </a>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-4 z-50">
+                        <button 
+                            onClick={toggleTheme} 
+                            className="p-2 rounded-full hover:bg-white/10 transition-colors"
+                        >
+                            {isDark ? <Icons.Sun /> : <Icons.Moon />}
+                        </button>
+                        <a href="#pricing" className="bg-foreground text-background px-5 py-2.5 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity">
+                            Book a Call
+                        </a>
+                    </div>
+                </motion.nav>
+            );
+        };
+
+        const Hero = () => {
+            const { scrollY } = useScroll();
+            const rotate = useTransform(scrollY, [0, 500], [0, 45]);
+            const y = useTransform(scrollY, [0, 500], [0, 100]);
+
+            return (
+                <section id="home" className="relative min-h-screen flex flex-col items-center justify-center pt-20 overflow-hidden">
+                    {/* Background Elements */}
+                    <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                        <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[100px] animate-blob"></div>
+                        <div className="absolute top-[20%] right-[-10%] w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[100px] animate-blob animation-delay-2000"></div>
+                        <div className="absolute bottom-[-10%] left-[20%] w-[600px] h-[600px] bg-pink-500/10 rounded-full blur-[100px] animate-blob animation-delay-4000"></div>
+                    </div>
+
+                    <div className="container relative z-10 flex flex-col items-center text-center px-4">
+                        <motion.h1 
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                            className="text-6xl md:text-8xl lg:text-9xl font-bold tracking-tighter leading-[0.9] mb-8"
+                        >
+                            Best Choice<br />For You
+                        </motion.h1>
+
+                        <motion.p 
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                            className="text-lg md:text-xl text-muted-foreground max-w-[600px] leading-relaxed mb-10"
+                        >
+                            Availability of Photography and Videography in Faisalabad. Capturing moments with premium cinematic quality.
+                        </motion.p>
+
+                        <motion.div 
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.5, delay: 0.4 }}
+                            className="flex flex-col sm:flex-row gap-4 mb-20"
+                        >
+                            <motion.a 
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                href="#pricing" 
+                                className="px-8 py-4 bg-foreground text-background rounded-full font-semibold text-lg"
+                            >
+                                Start Project
+                            </motion.a>
+                            <motion.a 
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                href="#services" 
+                                className="px-8 py-4 glass text-foreground border border-white/10 rounded-full font-semibold text-lg"
+                            >
+                                View Services
+                            </motion.a>
+                        </motion.div>
+
+                        {/* Abstract Hero Visual */}
+                        <motion.div 
+                            style={{ rotate, y }}
+                            className="relative w-full max-w-4xl h-[400px] md:h-[600px] perspective-1000"
+                        >
+                            <div className="absolute inset-0 bg-gradient-to-tr from-white/5 to-white/0 border border-white/10 rounded-3xl backdrop-blur-xl shadow-2xl transform-style-3d rotate-x-12 rotate-y-12">
+                                {/* Mock UI Elements */}
+                                <div className="absolute top-8 left-8 right-8 h-8 flex gap-2">
+                                    <div className="w-3 h-3 rounded-full bg-red-500/50"></div>
+                                    <div className="w-3 h-3 rounded-full bg-yellow-500/50"></div>
+                                    <div className="w-3 h-3 rounded-full bg-green-500/50"></div>
+                                </div>
+                                <div className="absolute top-24 left-8 right-8 bottom-8 rounded-xl border border-white/5 overflow-hidden flex">
+                                    <div className="w-1/3 border-r border-white/5 p-6 flex flex-col gap-4">
+                                        <div className="w-full h-4 bg-white/10 rounded"></div>
+                                        <div className="w-2/3 h-4 bg-white/5 rounded"></div>
+                                        <div className="w-full h-32 bg-white/5 rounded mt-4"></div>
+                                    </div>
+                                    <div className="w-2/3 p-6 flex flex-col items-center justify-center">
+                                        <div className="w-32 h-32 rounded-full border-4 border-white/10 flex items-center justify-center">
+                                            <div className="w-24 h-24 rounded-full bg-white/10 animate-pulse"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Services = () => {
+            return (
+                <section id="services" className="py-32 px-4 relative">
+                    <div className="container mx-auto">
+                        <motion.div 
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            className="mb-16"
+                        >
+                            <h2 className="text-4xl md:text-5xl font-bold mb-6">Expertise</h2>
+                            <p className="text-xl text-muted-foreground max-w-xl">
+                                We craft visual narratives that elevate brands and capture the essence of every moment.
+                            </p>
+                        </motion.div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[400px]">
+                            {/* Photography Card */}
+                            <motion.div 
+                                whileHover={{ scale: 1.02 }}
+                                className="md:col-span-2 relative group overflow-hidden rounded-3xl bg-secondary/30 border border-white/10 p-8 flex flex-col justify-between hover:border-white/20 transition-all duration-300"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                <div className="relative z-10">
+                                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-6">
+                                        <Icons.Camera />
+                                    </div>
+                                    <h3 className="text-2xl font-semibold mb-2">Photography</h3>
+                                    <p className="text-muted-foreground">High-end editorial, portrait, and event photography with precise color grading.</p>
+                                </div>
+                                <div className="absolute right-0 bottom-0 w-1/2 h-full opacity-30 group-hover:opacity-50 transition-opacity">
+                                    <div className="grid grid-cols-2 gap-2 p-4 rotate-12 translate-y-12 translate-x-12">
+                                        <div className="h-32 bg-white/20 rounded-lg"></div>
+                                        <div className="h-24 bg-white/10 rounded-lg mt-8"></div>
+                                        <div className="h-24 bg-white/10 rounded-lg"></div>
+                                        <div className="h-32 bg-white/20 rounded-lg -mt-8"></div>
+                                    </div>
+                                </div>
+                            </motion.div>
+
+                            {/* Videography Card */}
+                            <motion.div 
+                                whileHover={{ scale: 1.02 }}
+                                className="md:col-span-1 relative group overflow-hidden rounded-3xl bg-secondary/30 border border-white/10 p-8 flex flex-col justify-between hover:border-white/20 transition-all duration-300"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                <div className="relative z-10">
+                                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-6">
+                                        <Icons.Video />
+                                    </div>
+                                    <h3 className="text-2xl font-semibold mb-2">Videography</h3>
+                                    <p className="text-muted-foreground">Cinematic storytelling, 4K production, and dynamic editing.</p>
+                                </div>
+                                <div className="absolute bottom-8 right-8">
+                                    <div className="flex gap-1 items-end h-16">
+                                        {[40, 70, 50, 90, 60].map((h, i) => (
+                                            <motion.div 
+                                                key={i}
+                                                animate={{ height: [h/2, h, h/2] }}
+                                                transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.1 }}
+                                                className="w-2 bg-white/20 rounded-full"
+                                                style={{ height: h }}
+                                            ></motion.div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </motion.div>
+
+                            {/* Productive Shoot Card */}
+                            <motion.div 
+                                whileHover={{ scale: 1.02 }}
+                                className="md:col-span-3 relative group overflow-hidden rounded-3xl bg-secondary/30 border border-white/10 p-8 flex flex-col md:flex-row items-center justify-between gap-8 hover:border-white/20 transition-all duration-300"
+                            >
+                                <div className="relative z-10 max-w-md">
+                                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-6">
+                                        <Icons.Check />
+                                    </div>
+                                    <h3 className="text-2xl font-semibold mb-2">Productive Shoots</h3>
+                                    <p className="text-muted-foreground">Commercial and product shoots designed to convert. We handle concept, direction, and post-production.</p>
+                                </div>
+                                <div className="relative flex-1 w-full max-w-2xl bg-black/50 rounded-lg border border-white/10 p-4 font-mono text-sm text-green-400 overflow-hidden">
+                                    <div className="flex gap-2 mb-4 border-b border-white/10 pb-2">
+                                        <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <div className="opacity-70">
+                                        <p><span className="text-purple-400">const</span> <span className="text-yellow-300">shoot</span> = <span className="text-blue-300">new</span> <span className="text-green-300">Production</span>();</p>
+                                        <p><span className="text-yellow-300">shoot</span>.<span className="text-blue-300">setup</span>({'{'} lighting: <span className="text-orange-300">'cinematic'</span> {'}'});</p>
+                                        <p><span className="text-yellow-300">shoot</span>.<span className="text-blue-300">capture</span>().<span className="text-blue-300">then</span>(result => {'{'}</p>
+                                        <p className="pl-4"><span className="text-blue-300">return</span> result.<span className="text-blue-300">masterpiece</span>;</p>
+                                        <p>{'}'});</p>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const SelectedWork = () => {
+            const logos = [
+                "VOGUE", "ELLE", "GQ", "HYPEBEAST", "Nike", "Adidas", "Sony", "Canon"
+            ];
+
+            return (
+                <section className="py-20 border-t border-b border-white/5 bg-black">
+                    {/* Marquee */}
+                    <div className="w-full overflow-hidden mb-20">
+                        <div className="flex w-max animate-marquee hover:pause">
+                            {[...logos, ...logos, ...logos, ...logos].map((logo, i) => (
+                                <div key={i} className="px-16 text-center">
+                                    <span className="text-4xl md:text-6xl font-bold text-white/30 tracking-widest uppercase hover:text-white/80 transition-colors cursor-default whitespace-nowrap">
+                                        {logo}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Parallax Images */}
+                    <div className="container mx-auto px-4">
+                        <div className="flex flex-col gap-32">
+                            {[1, 2, 3].map((item, index) => (
+                                <motion.div 
+                                    key={index}
+                                    initial={{ opacity: 0, y: 100 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, margin: "-10%" }}
+                                    transition={{ duration: 0.8 }}
+                                    className="w-full h-[60vh] md:h-[80vh] bg-neutral-900 rounded-3xl overflow-hidden relative group"
+                                >
+                                    {/* Placeholder for actual image since I can't load external heavy assets reliably without proper URLs. Using gradients/abstracts */}
+                                    <div className={`absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105 opacity-80`}
+                                        style={{ 
+                                            backgroundImage: `url('https://picsum.photos/seed/${index + 10}/1920/1080')`,
+                                            filter: 'grayscale(100%)' 
+                                        }}
+                                    ></div>
+                                    <div className="absolute bottom-0 left-0 p-8 md:p-12 w-full bg-gradient-to-t from-black/90 to-transparent">
+                                        <h3 className="text-3xl md:text-5xl font-bold text-white mb-2">Project 0{item}</h3>
+                                        <p className="text-white/60 text-lg">Cinematic Direction • Photography</p>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Pricing = ({ onSelectPlan }) => {
+            const [isAnnual, setIsAnnual] = useState(false);
+
+            const plans = [
+                {
+                    name: "Essential",
+                    price: "30K - 45K",
+                    description: "Perfect for small events and portrait sessions.",
+                    features: ["4 Hour Coverage", "1 Photographer", "50 Edited Photos", "Online Gallery"]
+                },
+                {
+                    name: "Premium",
+                    price: "70K - 120K",
+                    popular: true,
+                    description: "Complete coverage for weddings and large events.",
+                    features: ["8 Hour Coverage", "2 Photographers", "1 Videographer", "Drone Shots", "Highlight Reel", "Premium Photobook"]
+                },
+                {
+                    name: "Signature",
+                    price: "150K - 250K+",
+                    description: "The ultimate cinematic experience with zero compromises.",
+                    features: ["Full Day Coverage", "Cinematography Team", "Same Day Edit", "Raw Footage", "Director's Cut", "Travel Included"]
+                }
+            ];
+
+            return (
+                <section id="pricing" className="py-32 px-4 relative overflow-hidden">
+                    <div className="container mx-auto">
+                        <div className="text-center mb-16">
+                            <h2 className="text-4xl md:text-5xl font-bold mb-6">Simple Pricing</h2>
+                            <p className="text-xl text-muted-foreground mb-8">Transparent packages for every need.</p>
+                            
+                            <div className="inline-flex items-center gap-4 bg-secondary/50 p-1 rounded-full border border-white/5 backdrop-blur-sm">
+                                <button 
+                                    onClick={() => setIsAnnual(false)}
+                                    className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${!isAnnual ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                    Monthly
+                                </button>
+                                <button 
+                                    onClick={() => setIsAnnual(true)}
+                                    className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${isAnnual ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                    Quarterly
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+                            {plans.map((plan, index) => (
+                                <motion.div 
+                                    key={index}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true }}
+                                    transition={{ delay: index * 0.1 }}
+                                    className={`relative flex flex-col p-8 rounded-3xl border ${plan.popular ? 'border-foreground/20 ring-1 ring-foreground/20 bg-secondary/10' : 'border-white/10 bg-secondary/5'} hover:border-foreground/30 transition-all duration-300`}
+                                >
+                                    {plan.popular && (
+                                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-foreground text-background text-xs font-bold uppercase tracking-wider rounded-full">
+                                            Most Popular
+                                        </div>
+                                    )}
+                                    <div className="mb-8">
+                                        <h3 className="text-xl font-semibold mb-2">{plan.name}</h3>
+                                        <div className="flex items-baseline gap-1 mb-4">
+                                            <span className="text-sm font-medium text-muted-foreground">PKR</span>
+                                            <span className="text-4xl font-bold">{plan.price}</span>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">{plan.description}</p>
+                                    </div>
+                                    
+                                    <ul className="flex-1 space-y-4 mb-8">
+                                        {plan.features.map((feature, i) => (
+                                            <li key={i} className="flex items-center gap-3 text-sm">
+                                                <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                                                    <Icons.Check />
+                                                </div>
+                                                {feature}
+                                            </li>
+                                        ))}
+                                    </ul>
+
+                                    <button 
+                                        onClick={() => onSelectPlan(plan.name)}
+                                        className={`w-full py-4 rounded-xl font-semibold transition-all ${plan.popular ? 'bg-foreground text-background hover:opacity-90' : 'glass border border-white/10 hover:bg-white/5'}`}
+                                    >
+                                        Choose {plan.name}
+                                    </button>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const BookingModal = ({ isOpen, onClose, selectedPlan }) => {
+            const [formData, setFormData] = useState({
+                name: '',
+                date: '',
+                type: 'Wedding',
+                message: ''
+            });
+
+            if (!isOpen) return null;
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const text = `*New Booking Request* %0A%0A*Plan:* ${selectedPlan}%0A*Name:* ${formData.name}%0A*Date:* ${formData.date}%0A*Type:* ${formData.type}%0A*Details:* ${formData.message}`;
+                window.open(`https://wa.me/923394807064?text=${text}`, '_blank');
+                onClose();
+            };
+
+            return (
+                <AnimatePresence>
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                        onClick={onClose}
+                    >
+                        <motion.div 
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="w-full max-w-md bg-background border border-white/10 rounded-3xl p-8 shadow-2xl relative"
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <button onClick={onClose} className="absolute top-6 right-6 text-muted-foreground hover:text-foreground">
+                                <Icons.X />
+                            </button>
+                            
+                            <h3 className="text-2xl font-bold mb-1">Book {selectedPlan}</h3>
+                            <p className="text-muted-foreground mb-6 text-sm">Fill in the details to start your journey.</p>
+                            
+                            <form onSubmit={handleSubmit} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Full Name</label>
+                                    <input 
+                                        required
+                                        type="text" 
+                                        className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-foreground transition-all"
+                                        placeholder="John Doe"
+                                        value={formData.name}
+                                        onChange={e => setFormData({...formData, name: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Event Date</label>
+                                    <input 
+                                        required
+                                        type="date" 
+                                        className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-foreground transition-all"
+                                        value={formData.date}
+                                        onChange={e => setFormData({...formData, date: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Event Type</label>
+                                    <select 
+                                        className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-foreground transition-all"
+                                        value={formData.type}
+                                        onChange={e => setFormData({...formData, type: e.target.value})}
+                                    >
+                                        <option>Wedding</option>
+                                        <option>Corporate</option>
+                                        <option>Portrait</option>
+                                        <option>Commercial</option>
+                                        <option>Other</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Additional Details</label>
+                                    <textarea 
+                                        className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-foreground transition-all resize-none h-24"
+                                        placeholder="Tell us more about your vision..."
+                                        value={formData.message}
+                                        onChange={e => setFormData({...formData, message: e.target.value})}
+                                    ></textarea>
+                                </div>
+                                <button type="submit" className="w-full bg-foreground text-background py-4 rounded-xl font-bold hover:opacity-90 transition-opacity mt-4">
+                                    Proceed to WhatsApp
+                                </button>
+                            </form>
+                        </motion.div>
+                    </motion.div>
+                </AnimatePresence>
+            );
+        };
+
+        const Footer = () => {
+            return (
+                <footer className="pt-20 pb-10 border-t border-white/10 bg-background">
+                    <div className="container mx-auto px-4">
+                        <div className="flex flex-col md:flex-row justify-between items-start mb-20">
+                            <div className="max-w-xl">
+                                <h2 className="text-6xl md:text-8xl font-bold tracking-tighter mb-8">Let's Build.</h2>
+                                <p className="text-xl text-muted-foreground">Creating timeless visuals for the modern era. Based in Faisalabad, available worldwide.</p>
+                            </div>
+                            <div className="flex gap-12 mt-10 md:mt-0">
+                                <div className="flex flex-col gap-4">
+                                    <h4 className="font-semibold text-lg">Sitemap</h4>
+                                    <a href="#home" className="text-muted-foreground hover:text-foreground transition-colors">Home</a>
+                                    <a href="#services" className="text-muted-foreground hover:text-foreground transition-colors">Services</a>
+                                    <a href="#pricing" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
+                                </div>
+                                <div className="flex flex-col gap-4">
+                                    <h4 className="font-semibold text-lg">Socials</h4>
+                                    <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Instagram</a>
+                                    <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Twitter</a>
+                                    <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">LinkedIn</a>
+                                </div>
+                                <div className="flex flex-col gap-4">
+                                    <h4 className="font-semibold text-lg">Legal</h4>
+                                    <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Privacy</a>
+                                    <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Terms</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center pt-8 border-t border-white/5">
+                            <div className="text-sm text-muted-foreground">© 2024 Subhan Studio. All rights reserved.</div>
+                            <div className="flex gap-4">
+                                <a href="#" className="p-2 bg-secondary/30 rounded-full hover:bg-secondary transition-colors"><Icons.Instagram /></a>
+                                <a href="#" className="p-2 bg-secondary/30 rounded-full hover:bg-secondary transition-colors"><Icons.Twitter /></a>
+                                <a href="#" className="p-2 bg-secondary/30 rounded-full hover:bg-secondary transition-colors"><Icons.Linkedin /></a>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        const App = () => {
+            const [isDark, setIsDark] = useState(true);
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [selectedPlan, setSelectedPlan] = useState('');
+
+            useEffect(() => {
+                const lenis = new Lenis({
+                    duration: 1.2,
+                    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                    direction: 'vertical',
+                    gestureDirection: 'vertical',
+                    smooth: true,
+                    mouseMultiplier: 1,
+                    smoothTouch: false,
+                    touchMultiplier: 2,
+                });
+
+                function raf(time) {
+                    lenis.raf(time);
+                    requestAnimationFrame(raf);
+                }
+
+                requestAnimationFrame(raf);
+
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }, [isDark]);
+
+            const toggleTheme = () => setIsDark(!isDark);
+
+            const handlePlanSelect = (plan) => {
+                setSelectedPlan(plan);
+                setIsModalOpen(true);
+            };
+
+            return (
+                <div className={`min-h-screen ${isDark ? 'dark' : ''}`}>
+                    <Navbar toggleTheme={toggleTheme} isDark={isDark} />
+                    <main>
+                        <Hero />
+                        <Services />
+                        <SelectedWork />
+                        <Pricing onSelectPlan={handlePlanSelect} />
+                    </main>
+                    <Footer />
+                    <BookingModal 
+                        isOpen={isModalOpen} 
+                        onClose={() => setIsModalOpen(false)} 
+                        selectedPlan={selectedPlan} 
+                    />
                 </div>
-              </div>
+            );
+        };
 
-              <ul className="flex-1 space-y-4 mb-8">
-                {pkg.features.map((feat, i) => (
-                  <li key={i} className="flex items-start gap-3">
-                    <Check className={`w-5 h-5 shrink-0 ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`} />
-                    <span className={`text-sm ${isDark ? 'text-neutral-300' : 'text-neutral-600'}`}>{feat}</span>
-                  </li>
-                ))}
-                {pkg.addons && (
-                  <div className={`pt-4 mt-4 border-t ${isDark ? 'border-white/10' : 'border-black/10'}`}>
-                    <span className={`text-xs uppercase tracking-wider font-semibold block mb-3 ${isDark ? 'text-neutral-500' : 'text-neutral-400'}`}>Optional Add-ons</span>
-                    {pkg.addons.map((addon, i) => (
-                      <li key={`add-${i}`} className="flex items-start gap-3 text-sm opacity-60">
-                         <div className="w-1.5 h-1.5 rounded-full bg-current mt-2" />
-                         <span className={isDark ? 'text-neutral-300' : 'text-neutral-600'}>{addon}</span>
-                      </li>
-                    ))}
-                  </div>
-                )}
-              </ul>
-
-              <button
-                onClick={() => onSelectPackage(pkg)}
-                className={`w-full py-4 rounded-xl font-semibold transition-all active:scale-95
-                  ${pkg.highlight 
-                    ? (isDark ? 'bg-black text-white border border-white/20 hover:bg-neutral-900' : 'bg-black text-white hover:bg-neutral-800')
-                    : 'border border-current opacity-60 hover:opacity-100'
-                  } ${isDark ? 'text-white' : 'text-black'}`}
-              >
-                Choose Plan
-              </button>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-const GalleryModal = ({ isOpen, onClose, isDark }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-black/80 backdrop-blur-md" 
-        onClick={onClose} 
-      />
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className={`relative w-full max-w-5xl rounded-3xl p-6 md:p-10 shadow-2xl overflow-hidden
-          ${isDark ? 'bg-neutral-900 border border-white/10' : 'bg-white'}`}
-      >
-        <button onClick={onClose} className="absolute top-6 right-6 z-20 p-2 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors">
-          <X size={24} />
-        </button>
-
-        <h3 className={`text-2xl font-bold mb-6 ${isDark ? 'text-white' : 'text-black'}`}>
-          Featured Gallery
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {GALLERY_IMAGES.map((img, i) => (
-            <motion.div 
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="aspect-[4/5] rounded-xl overflow-hidden relative group"
-            >
-              <img 
-                src={img} 
-                alt={`Gallery ${i}`} 
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-const BookingModal = ({ isOpen, onClose, isDark, selectedPackage }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    type: 'Wedding',
-    date: '',
-    location: '',
-    notes: ''
-  });
-
-  useEffect(() => {
-    if (selectedPackage) {
-      setFormData(prev => ({ ...prev, notes: `Interested in: ${selectedPackage.title} Package (${selectedPackage.price})` }));
-    }
-  }, [selectedPackage]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const text = `Hello Subhan Studio 👋\n\nName: ${formData.name}\nPhone: ${formData.phone}\nEvent Type: ${formData.type}\nDate: ${formData.date}\nLocation: ${formData.location}\n\n${formData.notes}`;
-    const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className={`relative w-full max-w-md rounded-2xl p-8 shadow-2xl overflow-y-auto max-h-[90vh]
-          ${isDark ? 'bg-neutral-900 border border-white/10' : 'bg-white'}`}
-      >
-        <button onClick={onClose} className="absolute top-6 right-6 opacity-50 hover:opacity-100">
-          <X size={24} color={isDark ? 'white' : 'black'} />
-        </button>
-
-        <h3 className={`text-2xl font-bold mb-6 ${isDark ? 'text-white' : 'text-black'}`}>
-          Secure Your Date
-        </h3>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Full Name</label>
-            <input 
-              required
-              type="text" 
-              className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1
-                ${isDark ? 'border-white/20 focus:border-white focus:ring-white/20 text-white' : 'border-black/20 focus:border-black focus:ring-black/5 text-black'}`}
-              value={formData.name}
-              onChange={e => setFormData({...formData, name: e.target.value})}
-            />
-          </div>
-
-          <div>
-            <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Phone Number</label>
-            <input 
-              required
-              type="tel" 
-              className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1
-                ${isDark ? 'border-white/20 focus:border-white focus:ring-white/20 text-white' : 'border-black/20 focus:border-black focus:ring-black/5 text-black'}`}
-              value={formData.phone}
-              onChange={e => setFormData({...formData, phone: e.target.value})}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Event Type</label>
-              <select 
-                className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1 appearance-none
-                  ${isDark ? 'border-white/20 text-white bg-neutral-900' : 'border-black/20 text-black bg-white'}`}
-                value={formData.type}
-                onChange={e => setFormData({...formData, type: e.target.value})}
-              >
-                <option>Wedding</option>
-                <option>Corporate</option>
-                <option>Commercial</option>
-                <option>Birthday</option>
-                <option>Other</option>
-              </select>
-            </div>
-            <div>
-              <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Date</label>
-              <input 
-                type="date" 
-                required
-                className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1
-                  ${isDark ? 'border-white/20 focus:border-white focus:ring-white/20 text-white [color-scheme:dark]' : 'border-black/20 focus:border-black focus:ring-black/5 text-black'}`}
-                value={formData.date}
-                onChange={e => setFormData({...formData, date: e.target.value})}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Location</label>
-            <input 
-              required
-              type="text" 
-              placeholder="Venue or City"
-              className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1
-                ${isDark ? 'border-white/20 focus:border-white focus:ring-white/20 text-white' : 'border-black/20 focus:border-black focus:ring-black/5 text-black'}`}
-              value={formData.location}
-              onChange={e => setFormData({...formData, location: e.target.value})}
-            />
-          </div>
-
-          <div>
-            <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}>Selected Package / Notes</label>
-            <textarea 
-              rows={3}
-              className={`w-full p-3 rounded-lg bg-transparent border outline-none focus:ring-1 resize-none
-                ${isDark ? 'border-white/20 focus:border-white focus:ring-white/20 text-white' : 'border-black/20 focus:border-black focus:ring-black/5 text-black'}`}
-              value={formData.notes}
-              onChange={e => setFormData({...formData, notes: e.target.value})}
-            />
-          </div>
-
-          <button 
-            type="submit"
-            className={`w-full py-4 rounded-xl font-bold text-lg mt-4 transition-transform active:scale-95 flex items-center justify-center gap-2
-              ${isDark ? 'bg-white text-black hover:bg-neutral-200' : 'bg-black text-white hover:bg-neutral-800'}`}
-          >
-            Continue to WhatsApp <ArrowRight size={20} />
-          </button>
-        </form>
-      </motion.div>
-    </div>
-  );
-};
-
-const Footer = ({ isDark }) => {
-  return (
-    <footer className={`py-20 px-6 ${isDark ? 'bg-black border-t border-white/10' : 'bg-neutral-100 border-t border-black/5'}`}>
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-16">
-          <h2 className={`text-5xl md:text-9xl font-bold tracking-tighter leading-none mb-8 ${isDark ? 'text-white' : 'text-black'}`}>
-            Let's Build.
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-16">
-          {[
-            { head: "Socials", links: ["Instagram", "Facebook", "TikTok", "YouTube"] },
-            { head: "Studio", links: ["About", "Careers", "Contact", "Visit"] },
-            { head: "Services", links: ["Photography", "Films", "Editing", "Rentals"] },
-            { head: "Legal", links: ["Privacy", "Terms", "Copyright"] }
-          ].map((col, i) => (
-            <div key={i}>
-              <h4 className={`text-sm font-semibold uppercase tracking-wider mb-4 ${isDark ? 'text-neutral-500' : 'text-neutral-400'}`}>
-                {col.head}
-              </h4>
-              <ul className="space-y-2">
-                {col.links.map(link => (
-                  <li key={link}>
-                    <a href="#" className={`text-lg hover:underline decoration-1 underline-offset-4
-                      ${isDark ? 'text-white' : 'text-black'}`}>
-                      {link}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div className={`flex flex-col md:flex-row justify-between items-center pt-8 border-t ${isDark ? 'border-white/10' : 'border-black/10'}`}>
-          <p className={`text-sm ${isDark ? 'text-neutral-500' : 'text-neutral-400'}`}>
-            © {new Date().getFullYear()} Subhan Studio. Faisalabad, Pakistan.
-          </p>
-          <div className="flex gap-4 mt-4 md:mt-0">
-             <Instagram size={20} className={isDark ? 'text-white' : 'text-black'} />
-             <Twitter size={20} className={isDark ? 'text-white' : 'text-black'} />
-             <Linkedin size={20} className={isDark ? 'text-white' : 'text-black'} />
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-};
-
-// --- Main App ---
-
-export default function App() {
-  const [isDark, setIsDark] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState(null);
-
-  // Smooth scroll styles hack for single file
-  useEffect(() => {
-    document.documentElement.style.scrollBehavior = 'smooth';
-    return () => {
-      document.documentElement.style.scrollBehavior = 'auto';
-    };
-  }, []);
-
-  const openBooking = (pkg = null) => {
-    setSelectedPackage(pkg);
-    setIsModalOpen(true);
-  };
-
-  return (
-    <div className={`min-h-screen font-sans antialiased selection:bg-purple-500 selection:text-white
-      ${isDark ? 'bg-black text-white' : 'bg-white text-black'}`}>
-      
-      <Navbar 
-        isDark={isDark} 
-        toggleTheme={() => setIsDark(!isDark)} 
-        onBook={() => openBooking()} 
-      />
-      
-      <Hero 
-        isDark={isDark} 
-        onBook={() => openBooking()} 
-        onViewGallery={() => setIsGalleryOpen(true)}
-      />
-      <LogoMarquee isDark={isDark} />
-      <BentoGrid isDark={isDark} />
-      <Pricing isDark={isDark} onSelectPackage={openBooking} />
-      <Footer isDark={isDark} />
-
-      <AnimatePresence>
-        {isModalOpen && (
-          <BookingModal 
-            isOpen={isModalOpen} 
-            onClose={() => setIsModalOpen(false)} 
-            isDark={isDark}
-            selectedPackage={selectedPackage}
-          />
-        )}
-        {isGalleryOpen && (
-          <GalleryModal 
-            isOpen={isGalleryOpen} 
-            onClose={() => setIsGalleryOpen(false)} 
-            isDark={isDark} 
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
